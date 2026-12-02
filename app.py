@@ -3,7 +3,8 @@ import streamlit as st
 import pandas as pd
 import psycopg2
 import plotly.express as px
-import plotly.graph_objects as go
+import base64
+from pathlib import Path
 
 
 # =====================================================
@@ -11,25 +12,45 @@ import plotly.graph_objects as go
 # =====================================================
 
 st.set_page_config(
-    page_title="SIMONICA-SU | Sistem Monitoring Cabai",
+    page_title="SIMONICA-SU | Monitoring Cabai",
     page_icon="🌶️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 MERAH = "#C62828"
-MERAH_MUDA = "#FCE8E8"
 HIJAU = "#2E7D32"
-HIJAU_MUDA = "#E8F5E9"
-PUTIH = "#FFFFFF"
+HIJAU_TUA = "#164B35"
 ABU = "#64748B"
 
+HALAMAN = [
+    "Beranda",
+    "Dashboard",
+    "Produksi Cabai",
+    "Harga Cabai",
+    "Data Kabupaten",
+    "Tentang SIMONICA-SU"
+]
+
 
 # =====================================================
-# 2. DESAIN WEBSITE
+# 2. MEMUAT FOTO LATAR BELAKANG
 # =====================================================
 
-st.markdown("""
+lokasi_gambar = Path(__file__).parent / "cabai_latar.png"
+
+gambar_base64 = ""
+
+if lokasi_gambar.exists():
+    with open(lokasi_gambar, "rb") as file:
+        gambar_base64 = base64.b64encode(file.read()).decode()
+
+
+# =====================================================
+# 3. DESAIN WEBSITE
+# =====================================================
+
+css = """
 <style>
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
@@ -39,7 +60,10 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background-color: #F5F7FA;
+    BACKGROUND_STYLE
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
 }
 
 .block-container {
@@ -48,20 +72,41 @@ html, body, [class*="css"] {
     max-width: 1500px;
 }
 
+/* SIDEBAR */
+
 [data-testid="stSidebar"] {
-    background: #FFFFFF;
-    border-right: 1px solid #EAECEF;
+    background: #164B35;
+    border-right: 1px solid #103B2A;
 }
 
-[data-testid="stSidebar"] .block-container {
-    padding-top: 1.5rem;
+[data-testid="stSidebar"] * {
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #E2F1E8;
+}
+
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] hr {
+    border-color: #47745D;
+}
+
+[data-testid="stSidebar"] input {
+    color: #263238;
 }
 
 .brand {
-    background: linear-gradient(135deg, #A71919, #D84343);
+    background: linear-gradient(135deg, #245E43, #367B55);
     padding: 22px 17px;
     border-radius: 16px;
-    color: white;
     margin-bottom: 22px;
 }
 
@@ -73,13 +118,13 @@ html, body, [class*="css"] {
 }
 
 .brand p {
-    color: #FFECEC;
+    color: #E2F1E8;
     font-size: 11px;
     margin: 5px 0 0 0;
 }
 
 .sidebar-label {
-    color: #94A3B8;
+    color: #B7D8C3;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -87,12 +132,15 @@ html, body, [class*="css"] {
     margin-bottom: 8px;
 }
 
+/* HERO */
+
 .hero {
     background: linear-gradient(115deg, #A71919, #D84343);
     border-radius: 20px;
     padding: 38px 35px;
     color: white;
     margin-bottom: 25px;
+    box-shadow: 0 8px 25px rgba(120, 20, 20, 0.12);
 }
 
 .hero h1 {
@@ -119,8 +167,10 @@ html, body, [class*="css"] {
     margin-bottom: 15px;
 }
 
+/* JUDUL DAN KARTU */
+
 .section-heading {
-    font-size: 21px;
+    font-size: 22px;
     font-weight: 800;
     color: #263238;
     margin-top: 15px;
@@ -130,21 +180,22 @@ html, body, [class*="css"] {
 .section-subtitle {
     color: #64748B;
     font-size: 13px;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
 .info-card {
-    background: white;
+    background: rgba(255,255,255,0.96);
     border: 1px solid #E8ECEF;
     border-radius: 15px;
-    padding: 20px;
-    min-height: 135px;
+    padding: 22px;
+    min-height: 145px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.03);
 }
 
 .info-card h3 {
     color: #263238;
     font-size: 16px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
 .info-card p {
@@ -153,12 +204,14 @@ html, body, [class*="css"] {
     line-height: 1.7;
 }
 
+/* METRIC */
+
 [data-testid="stMetric"] {
-    background: white;
+    background: rgba(255,255,255,0.96);
     border: 1px solid #E8ECEF;
     padding: 19px;
     border-radius: 15px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.025);
+    box-shadow: 0 3px 12px rgba(0,0,0,0.03);
 }
 
 [data-testid="stMetricLabel"] {
@@ -171,15 +224,24 @@ html, body, [class*="css"] {
     font-weight: 800;
 }
 
+/* TOMBOL */
+
 div.stButton > button {
     border-radius: 10px;
     font-weight: 600;
-    min-height: 42px;
+    min-height: 44px;
 }
 
 div[data-testid="stDownloadButton"] button {
     border-radius: 10px;
     font-weight: 600;
+}
+
+/* KONTEN DAN FOOTER */
+
+[data-testid="stDataFrame"] {
+    background: white;
+    border-radius: 12px;
 }
 
 hr {
@@ -188,9 +250,9 @@ hr {
 
 .footer {
     text-align: center;
-    color: #94A3B8;
+    color: #64748B;
     font-size: 12px;
-    padding: 25px 0 10px 0;
+    padding: 30px 0 10px 0;
     line-height: 1.8;
 }
 
@@ -199,11 +261,27 @@ hr {
 }
 
 </style>
-""", unsafe_allow_html=True)
+"""
+
+if gambar_base64:
+    background_style = f"""
+    background-image:
+        linear-gradient(
+            rgba(255,255,255,0.83),
+            rgba(255,255,255,0.83)
+        ),
+        url("data:image/png;base64,{gambar_base64}");
+    """
+else:
+    background_style = "background-color: #F5F7FA;"
+
+css = css.replace("BACKGROUND_STYLE", background_style)
+
+st.markdown(css, unsafe_allow_html=True)
 
 
 # =====================================================
-# 3. KONEKSI DATABASE NEON
+# 4. KONEKSI DATABASE NEON
 # =====================================================
 
 @st.cache_data(ttl=300)
@@ -241,13 +319,13 @@ def load_data():
 
 
 # =====================================================
-# 4. MEMUAT DATA
+# 5. MEMUAT DAN MEMERIKSA DATA
 # =====================================================
 
 try:
     df = load_data()
 
-except Exception:
+except Exception as e:
     st.error(
         "Koneksi database belum berhasil. "
         "Periksa pengaturan Secrets dan database Neon."
@@ -268,14 +346,13 @@ kolom_angka = [
 for kolom in kolom_angka:
     df[kolom] = pd.to_numeric(df[kolom], errors="coerce")
 
+df["tahun"] = df["tahun"].astype("Int64")
 df["kabupaten"] = df["kabupaten"].fillna("-").astype(str)
 df["komoditas"] = df["komoditas"].fillna("-").astype(str)
 
-df["tahun"] = df["tahun"].astype("Int64")
-
 
 # =====================================================
-# 5. FUNGSI BANTUAN
+# 6. FUNGSI BANTUAN
 # =====================================================
 
 def format_angka(nilai):
@@ -319,8 +396,7 @@ def atur_grafik(fig, tinggi=400):
             y=1.02,
             xanchor="left",
             x=0
-        ),
-        hovermode="closest"
+        )
     )
 
     fig.update_xaxes(showgrid=False)
@@ -329,9 +405,26 @@ def atur_grafik(fig, tinggi=400):
     return fig
 
 
+def footer():
+    st.markdown("""
+    <div class="footer">
+        <strong>SIMONICA-SU</strong><br>
+        Sistem Monitoring Cabai Sumatera Utara<br>
+        Platform Informasi Produksi dan Harga Cabai
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def pindah_halaman(tujuan):
+    st.session_state["nav"] = tujuan
+
+
 # =====================================================
-# 6. SIDEBAR DAN NAVIGASI
+# 7. SIDEBAR DAN NAVIGASI
 # =====================================================
+
+if "nav" not in st.session_state:
+    st.session_state["nav"] = "Beranda"
 
 with st.sidebar:
 
@@ -349,14 +442,8 @@ with st.sidebar:
 
     halaman = st.radio(
         "Navigasi",
-        [
-            "Beranda",
-            "Dashboard",
-            "Produksi Cabai",
-            "Harga Cabai",
-            "Data Kabupaten",
-            "Tentang"
-        ],
+        HALAMAN,
+        key="nav",
         label_visibility="collapsed"
     )
 
@@ -382,30 +469,32 @@ with st.sidebar:
     pilih_tahun = st.multiselect(
         "Tahun",
         options=tahun_options,
-        default=tahun_options
+        default=tahun_options,
+        key="filter_tahun"
     )
 
     pilih_kabupaten = st.multiselect(
         "Kabupaten",
         options=kabupaten_options,
-        default=kabupaten_options
+        default=kabupaten_options,
+        key="filter_kabupaten"
     )
 
     pilih_komoditas = st.multiselect(
         "Komoditas",
         options=komoditas_options,
-        default=komoditas_options
+        default=komoditas_options,
+        key="filter_komoditas"
     )
 
     st.divider()
 
-    st.caption("🌱 Data produksi dan harga komoditas cabai Sumatera Utara.")
-
+    st.caption("🌱 Informasi produksi dan harga cabai Sumatera Utara.")
     st.caption("SIMONICA-SU | 2026")
 
 
 # =====================================================
-# 7. FILTER DATA
+# 8. FILTER DATA
 # =====================================================
 
 data = df[
@@ -416,20 +505,6 @@ data = df[
 
 
 # =====================================================
-# 8. HEADER DAN FOOTER
-# =====================================================
-
-def footer():
-    st.markdown("""
-    <div class="footer">
-        <strong>SIMONICA-SU</strong><br>
-        Sistem Monitoring Cabai Sumatera Utara<br>
-        Platform Informasi Produksi dan Harga Cabai
-    </div>
-    """, unsafe_allow_html=True)
-
-
-# =====================================================
 # 9. BERANDA
 # =====================================================
 
@@ -437,8 +512,12 @@ if halaman == "Beranda":
 
     st.markdown("""
     <div class="hero">
-        <div class="hero-tag">🌶️ PORTAL INFORMASI KOMODITAS CABAI</div>
+        <div class="hero-tag">
+            🌶️ PORTAL INFORMASI KOMODITAS CABAI
+        </div>
+
         <h1>Selamat Datang di SIMONICA-SU</h1>
+
         <p>
             Sistem Monitoring Cabai Sumatera Utara merupakan
             platform informasi yang mengintegrasikan data
@@ -491,6 +570,42 @@ if halaman == "Beranda":
     st.markdown("---")
 
     judul_halaman(
+        "Jelajahi Informasi Cabai",
+        "Pilih halaman yang ingin kamu kunjungi."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        if st.button("📊 Dashboard Utama", use_container_width=True):
+            pindah_halaman("Dashboard")
+            st.rerun()
+
+    with col2:
+        if st.button("🌶️ Produksi Cabai", use_container_width=True):
+            pindah_halaman("Produksi Cabai")
+            st.rerun()
+
+    with col3:
+        if st.button("💰 Harga Cabai", use_container_width=True):
+            pindah_halaman("Harga Cabai")
+            st.rerun()
+
+    col4, col5 = st.columns(2)
+
+    with col4:
+        if st.button("📋 Data Kabupaten", use_container_width=True):
+            pindah_halaman("Data Kabupaten")
+            st.rerun()
+
+    with col5:
+        if st.button("ℹ️ Tentang SIMONICA-SU", use_container_width=True):
+            pindah_halaman("Tentang SIMONICA-SU")
+            st.rerun()
+
+    st.markdown("---")
+
+    judul_halaman(
         "Mengapa SIMONICA-SU?",
         "Mendukung akses informasi pertanian yang lebih terintegrasi."
     )
@@ -504,22 +619,6 @@ if halaman == "Beranda":
     pembelajaran, pemantauan kondisi pasar, serta referensi
     dalam memahami perkembangan komoditas cabai.
     """)
-
-    st.markdown("---")
-
-    st.markdown("### Jelajahi Informasi Cabai")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        if st.button("📊 Lihat Dashboard", use_container_width=True):
-            st.session_state["halaman_baru"] = "Dashboard"
-            st.rerun()
-
-    with col2:
-        if st.button("📋 Lihat Data Kabupaten", use_container_width=True):
-            st.session_state["halaman_baru"] = "Data Kabupaten"
-            st.rerun()
 
     footer()
 
@@ -666,7 +765,7 @@ elif halaman == "Produksi Cabai":
 
     judul_halaman(
         "Analisis Produksi Cabai",
-        "Pantau perkembangan produksi cabai menurut tahun, komoditas, dan kabupaten."
+        "Pantau perkembangan produksi menurut tahun, komoditas, dan kabupaten."
     )
 
     if data.empty:
@@ -912,7 +1011,7 @@ elif halaman == "Data Kabupaten":
 # 14. TENTANG SIMONICA-SU
 # =====================================================
 
-elif halaman == "Tentang":
+elif halaman == "Tentang SIMONICA-SU":
 
     st.markdown("""
     <div class="hero">
