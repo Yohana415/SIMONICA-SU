@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import psycopg2
@@ -18,268 +17,412 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-MERAH = "#B83232"
-HIJAU = "#28734D"
-HIJAU_TUA = "#164B35"
-TEKS = "#26352E"
-ABU = "#64748B"
+
+# ==================================================
+# 2. PALET WARNA & TEMA (LIGHT / DARK)
+# ==================================================
+
+THEMES = {
+    "Light": {
+        "overlay_rgba": "rgba(244, 247, 245, 0.60)",
+        "fallback_bg": "#F4F7F5",
+        "surface": "rgba(255, 253, 250, 0.88)",
+        "surface_strong": "#FAFBF9",
+        "surface_alt": "rgba(235, 242, 238, 0.86)",
+        "text": "#1E2923",
+        "text_muted": "#52635A",
+        "border": "rgba(22, 75, 53, 0.14)",
+        "sidebar_bg": "linear-gradient(180deg, #133E2C 0%, #1C573E 100%)",
+        "sidebar_border": "rgba(255, 255, 255, 0.12)",
+        "brand_bg": "linear-gradient(135deg, #E11D48 0%, #B83232 55%, #164B35 100%)",
+        "header_bg": "linear-gradient(115deg, #133E2C 0%, #1F6346 60%, #9F1239 100%)",
+        "welcome_bg": "linear-gradient(115deg, #9F1239 0%, #C8283E 52%, #164B35 100%)",
+        "primary": "#164B35",
+        "accent": "#E11D48",
+        "merah": "#E11D48",
+        "hijau": "#15803D",
+        "plot_bg": "#FAFBF9",
+        "grid": "#E2E8E4",
+        "shadow": "0 8px 24px rgba(19, 62, 44, 0.08)",
+        "badge_bg": "rgba(22, 75, 53, 0.10)",
+        "badge_text": "#133E2C",
+    },
+    "Dark": {
+        "overlay_rgba": "rgba(19, 26, 23, 0.60)",
+        "fallback_bg": "#131A17",
+        "surface": "rgba(27, 36, 32, 0.88)",
+        "surface_strong": "#1B2420",
+        "surface_alt": "rgba(35, 47, 42, 0.88)",
+        "text": "#E6ECE8",
+        "text_muted": "#9FB0A6",
+        "border": "rgba(167, 243, 208, 0.14)",
+        "sidebar_bg": "linear-gradient(180deg, #111815 0%, #18241F 100%)",
+        "sidebar_border": "rgba(255, 255, 255, 0.09)",
+        "brand_bg": "linear-gradient(135deg, #BE123C 0%, #881337 55%, #14532D 100%)",
+        "header_bg": "linear-gradient(115deg, #162921 0%, #1B4332 58%, #881337 100%)",
+        "welcome_bg": "linear-gradient(115deg, #881337 0%, #BE123C 52%, #1B4332 100%)",
+        "primary": "#34D399",
+        "accent": "#FB7185",
+        "merah": "#FB7185",
+        "hijau": "#34D399",
+        "plot_bg": "#1B2420",
+        "grid": "#2A3832",
+        "shadow": "0 10px 28px rgba(0, 0, 0, 0.35)",
+        "badge_bg": "rgba(52, 211, 153, 0.14)",
+        "badge_text": "#6EE7B7",
+    },
+}
+
+if "mode_tema" not in st.session_state:
+    st.session_state["mode_tema"] = "Light"
+
+mode_tema = st.sidebar.segmented_control(
+    "Mode Tampilan",
+    options=["Light", "Dark"],
+    default=st.session_state["mode_tema"],
+    key="tema_selector"
+)
+if mode_tema:
+    st.session_state["mode_tema"] = mode_tema
+
+T = THEMES[st.session_state["mode_tema"]]
+MERAH = T["merah"]
+HIJAU = T["hijau"]
+TEKS = T["text"]
 
 
 # ==================================================
-# 2. BACKGROUND
+# 3. BACKGROUND (TRANSPARANSI 60%)
 # ==================================================
 
-gambar_path = Path(__file__).parent / "cabai_latar.png"
+kandidat_gambar = [
+    (Path(__file__).parent / "cabai_latar.png", "image/png"),
+    (Path(__file__).parent / "cabai latar.jpg", "image/jpeg"),
+    (Path(__file__).parent / "cabai_latar.jpg", "image/jpeg"),
+]
 
-background_css = "background-color: #F3F6F3;"
+background_css = f"background-color: {T['fallback_bg']};"
 
-if gambar_path.exists():
-    with open(gambar_path, "rb") as gambar:
-        encoded = base64.b64encode(gambar.read()).decode()
+for path_gbr, mime_type in kandidat_gambar:
+    if path_gbr.exists():
+        with open(path_gbr, "rb") as gambar:
+            encoded = base64.b64encode(gambar.read()).decode()
 
-    background_css = f"""
-        background-image:
-        linear-gradient(
-            rgba(255,255,255,0.60),
-            rgba(255,255,255,0.60)
-        ),
-        url("data:image/png;base64,{encoded}");
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-    """
+        background_css = f"""
+            background-image:
+                linear-gradient(
+                    {T["overlay_rgba"]},
+                    {T["overlay_rgba"]}
+                ),
+                url("{mime_type};base64,{encoded}");
+            background-image:
+                linear-gradient(
+                    {T["overlay_rgba"]},
+                    {T["overlay_rgba"]}
+                ),
+                url("data:{mime_type};base64,{encoded}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        """
+        break
 
 
 # ==================================================
-# 3. DESAIN WEBSITE
+# 4. DESAIN WEBSITE (MODERN + GOV-TECH + GEN Z)
 # ==================================================
 
-css = """
+css = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-html, body, [class*="css"] {
-    font-family: Calibri, Arial, sans-serif !important;
-}
+html, body, [class*="css"], .stMarkdown, p, span, div, label {{
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}}
 
-.stApp {
-    BACKGROUND_HERE
-}
+.stApp {{
+    {background_css}
+    color: {T["text"]};
+}}
 
-.block-container {
-    padding-top: 2rem;
+.block-container {{
+    padding-top: 1.8rem;
     padding-bottom: 3rem;
-    max-width: 1450px;
-}
+    max-width: 1440px;
+}}
 
 /* SIDEBAR */
+[data-testid="stSidebar"] {{
+    background: {T["sidebar_bg"]};
+    border-right: 1px solid {T["sidebar_border"]};
+}}
 
-[data-testid="stSidebar"] {
-    background: #164B35;
-    border-right: 1px solid #103B2A;
-}
+[data-testid="stSidebar"] * {{
+    color: #F1F5F2 !important;
+}}
 
-[data-testid="stSidebar"] * {
-    color: white;
-    font-family: Calibri, Arial, sans-serif !important;
-}
+[data-testid="stSidebar"] hr {{
+    border-color: rgba(255, 255, 255, 0.14);
+}}
 
-[data-testid="stSidebar"] hr {
-    border-color: #47745D;
-}
+[data-testid="stSidebar"] [data-baseweb="tag"] {{
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+}}
 
-[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    color: white;
-}
+.brand {{
+    padding: 20px 18px;
+    background: {T["brand_bg"]};
+    border-radius: 16px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}}
 
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    color: white;
-}
+.brand-pill {{
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+    color: #FFFDF9 !important;
+    margin-bottom: 8px;
+}}
 
-[data-testid="stSidebar"] input {
-    color: #26352E;
-}
-
-.brand {
-    padding: 22px 17px;
-    background: linear-gradient(135deg, #245E43, #367B55);
-    border-radius: 13px;
-    margin-bottom: 20px;
-}
-
-.brand h2 {
-    color: white;
-    font-size: 23px;
-    font-weight: bold;
+.brand h2 {{
+    color: #FFFDF9 !important;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     margin: 0;
-}
+}}
 
-.brand p {
-    color: #DCEDE2;
-    font-size: 13px;
+.brand p {{
+    color: rgba(255, 253, 249, 0.88) !important;
+    font-size: 12.5px;
     margin: 5px 0 0;
-}
+    line-height: 1.45;
+}}
 
-.sidebar-heading {
-    color: #B8D8C5;
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    margin-top: 15px;
-    margin-bottom: 10px;
-}
+.sidebar-heading {{
+    color: #A7F3D0 !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}}
 
-/* HEADER */
+/* HEADER & HERO */
+.page-header {{
+    background: {T["header_bg"]};
+    border-radius: 18px;
+    padding: 26px 30px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: {T["shadow"]};
+}}
 
-.page-header {
-    background: linear-gradient(110deg, #164B35, #28734D);
-    border-radius: 14px;
-    padding: 27px 30px;
-    margin-bottom: 25px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-}
+.page-header h1 {{
+    color: #FFFDF9 !important;
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 0 0 6px;
+}}
 
-.page-header h1 {
-    color: white;
-    font-size: 30px;
-    font-weight: bold;
-    margin: 0 0 8px;
-}
-
-.page-header p {
-    color: #E6F2E9;
-    font-size: 15px;
+.page-header p {{
+    color: rgba(255, 253, 249, 0.88) !important;
+    font-size: 14.5px;
     margin: 0;
     line-height: 1.6;
-}
+}}
 
-/* BERANDA */
+.welcome {{
+    background: {T["welcome_bg"]};
+    padding: 34px 32px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: {T["shadow"]};
+}}
 
-.welcome {
-    background: linear-gradient(110deg, #A92525, #CE4848);
-    padding: 35px;
-    border-radius: 15px;
-    margin-bottom: 25px;
-}
+.welcome-tag {{
+    display: inline-block;
+    background: rgba(255, 253, 249, 0.18);
+    color: #FFFDF9 !important;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}}
 
-.welcome h1 {
-    color: white;
-    font-size: 34px;
-    font-weight: bold;
+.welcome h1 {{
+    color: #FFFDF9 !important;
+    font-size: 33px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
     margin: 0 0 10px;
-}
+    line-height: 1.2;
+}}
 
-.welcome p {
-    color: #FFF0F0;
-    font-size: 16px;
+.welcome p {{
+    color: rgba(255, 253, 249, 0.92) !important;
+    font-size: 15.5px;
     line-height: 1.7;
     margin: 0;
-}
+    max-width: 920px;
+}}
 
 /* SECTION */
+.section-title {{
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: {T["text"]};
+    margin: 22px 0 4px;
+}}
 
-.section-title {
-    font-size: 22px;
-    font-weight: bold;
-    color: #26352E;
-    margin: 22px 0 8px;
-}
+.section-description {{
+    color: {T["text_muted"]};
+    font-size: 13.5px;
+    margin-bottom: 14px;
+}}
 
-.section-description {
-    color: #64748B;
-    font-size: 14px;
-    margin-bottom: 18px;
-}
-
-/* CARD */
-
-.info-card {
-    background: rgba(255,255,255,0.96);
-    border: 1px solid #E1E9E3;
-    border-radius: 13px;
+/* GLASS CARDS */
+.info-card, .narrative-box {{
+    background: {T["surface"]};
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid {T["border"]};
+    border-radius: 16px;
     padding: 22px;
-    min-height: 150px;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-}
+    box-shadow: {T["shadow"]};
+    transition: transform 0.18s ease, border-color 0.18s ease;
+}}
 
-.info-card h3 {
-    color: #164B35;
-    font-size: 18px;
-    margin-bottom: 10px;
-}
+.info-card {{
+    min-height: 155px;
+}}
 
-.info-card p {
-    color: #52635A;
+.info-card:hover {{
+    transform: translateY(-2px);
+    border-color: {T["primary"]};
+}}
+
+.info-card h3 {{
+    color: {T["primary"]};
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+}}
+
+.info-card p, .narrative-box p, .narrative-box li {{
+    color: {T["text_muted"]};
     font-size: 14px;
-    line-height: 1.7;
-}
+    line-height: 1.68;
+    margin: 0;
+}}
+
+.narrative-box ul {{
+    margin: 0;
+    padding-left: 18px;
+}}
+
+.narrative-box li {{
+    margin-bottom: 6px;
+}}
 
 /* METRIC */
+[data-testid="stMetric"] {{
+    background: {T["surface"]};
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid {T["border"]};
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: {T["shadow"]};
+}}
 
-[data-testid="stMetric"] {
-    background: rgba(255,255,255,0.97);
-    border: 1px solid #E1E9E3;
-    border-radius: 12px;
-    padding: 18px;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.03);
-}
+[data-testid="stMetricLabel"] {{
+    color: {T["text_muted"]} !important;
+    font-weight: 600 !important;
+    font-size: 12.5px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}}
 
-[data-testid="stMetricLabel"] {
-    color: #64748B;
-    font-weight: 600;
-}
+[data-testid="stMetricValue"] {{
+    color: {T["primary"]} !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+}}
 
-[data-testid="stMetricValue"] {
-    color: #164B35;
-    font-weight: bold;
-}
+/* BUTTON & INPUT */
+.stButton button, .stDownloadButton button {{
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    min-height: 42px;
+    border: 1px solid {T["border"]} !important;
+    transition: all 0.15s ease;
+}}
 
-/* BUTTON */
-
-.stButton button, .stDownloadButton button {
-    border-radius: 8px;
-    font-weight: 600;
-    min-height: 40px;
-}
+.stDownloadButton button {{
+    background: {T["surface_alt"]} !important;
+    color: {T["text"]} !important;
+}}
 
 /* DATAFRAME */
-
-[data-testid="stDataFrame"] {
-    background: white;
-    border-radius: 10px;
-}
+[data-testid="stDataFrame"] {{
+    background: {T["surface_strong"]};
+    border: 1px solid {T["border"]};
+    border-radius: 14px;
+    padding: 4px;
+    box-shadow: {T["shadow"]};
+}}
 
 /* FOOTER */
-
-.footer {
+.footer {{
     text-align: center;
-    padding: 25px 10px;
-    color: #64748B;
+    padding: 24px 12px;
+    color: {T["text_muted"]};
     font-size: 13px;
     line-height: 1.7;
-}
+    background: {T["surface"]};
+    backdrop-filter: blur(10px);
+    border: 1px solid {T["border"]};
+    border-radius: 16px;
+    margin-top: 24px;
+}}
 
-.footer strong {
-    color: #164B35;
-}
+.footer strong {{
+    color: {T["primary"]};
+}}
 
-hr {
-    border-color: #DDE5DE;
-}
-
+hr {{
+    border-color: {T["border"]};
+}}
 </style>
 """
 
-css = css.replace("BACKGROUND_HERE", background_css)
 st.markdown(css, unsafe_allow_html=True)
 
 
 # ==================================================
-# 4. KONEKSI DATABASE
+# 5. KONEKSI DATABASE
 # ==================================================
 
 @st.cache_data(ttl=300)
 def load_data():
-
     database_url = st.secrets["datacabaisumut"]["url"]
 
     conn = psycopg2.connect(
@@ -302,9 +445,7 @@ def load_data():
             FROM public.cabai_pusat
             ORDER BY tahun, kabupaten, komoditas
         """
-
         df = pd.read_sql_query(query, conn)
-
     finally:
         conn.close()
 
@@ -312,12 +453,11 @@ def load_data():
 
 
 # ==================================================
-# 5. MEMUAT DATA
+# 6. MEMUAT DATA
 # ==================================================
 
 try:
     df = load_data()
-
 except Exception:
     st.error(
         "Koneksi database belum berhasil. "
@@ -344,20 +484,18 @@ df["komoditas"] = df["komoditas"].fillna("-").astype(str)
 
 
 # ==================================================
-# 6. FUNGSI BANTUAN
+# 7. FUNGSI BANTUAN
 # ==================================================
 
 def rupiah(nilai):
     if pd.isna(nilai):
         return "-"
-
     return "Rp " + f"{nilai:,.0f}"
 
 
 def angka(nilai):
     if pd.isna(nilai):
         return "-"
-
     return f"{nilai:,.0f}"
 
 
@@ -378,7 +516,6 @@ def section(judul, deskripsi=None):
         f'<div class="section-title">{judul}</div>',
         unsafe_allow_html=True
     )
-
     if deskripsi:
         st.markdown(
             f'<div class="section-description">{deskripsi}</div>',
@@ -389,48 +526,55 @@ def section(judul, deskripsi=None):
 def atur_grafik(fig, tinggi=400):
     fig.update_layout(
         height=tinggi,
-        paper_bgcolor="white",
-        plot_bgcolor="white",
+        paper_bgcolor=T["plot_bg"],
+        plot_bgcolor=T["plot_bg"],
         font=dict(
-            family="Calibri, Arial",
+            family="Plus Jakarta Sans, sans-serif",
             color=TEKS,
             size=13
         ),
-        margin=dict(t=35, b=35, l=20, r=20)
+        margin=dict(t=36, b=36, l=20, r=20),
+        legend=dict(
+            bgcolor="rgba(0,0,0,0)",
+            borderwidth=0
+        )
     )
-
     fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridcolor="#E9EFEB")
-
+    fig.update_yaxes(gridcolor=T["grid"], zeroline=False)
     return fig
 
 
 def footer():
-    st.markdown("""
-    <hr>
-    <div class="footer">
-        <strong>SIMONICA-SU</strong><br>
-        Sistem Monitoring Cabai Sumatera Utara<br>
-        Platform Informasi Produksi dan Harga Cabai
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="footer">
+            <strong>SIMONICA-SU</strong><br>
+            Sistem Monitoring Cabai Sumatera Utara<br>
+            Platform Informasi Produksi dan Harga Cabai Terintegrasi
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 
 # ==================================================
-# 7. SIDEBAR
+# 8. SIDEBAR
 # ==================================================
 
 with st.sidebar:
-
-    st.markdown("""
-    <div class="brand">
-        <h2>🌶️ SIMONICA-SU</h2>
-        <p>Sistem Monitoring Cabai Sumatera Utara</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="brand">
+            <div class="brand-pill">Portal Data Pangan • Sumut</div>
+            <h2>🌶️ SIMONICA-SU</h2>
+            <p>Sistem Monitoring Cabai Sumatera Utara</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     st.markdown(
-        '<div class="sidebar-heading">MENU NAVIGASI</div>',
+        '<div class="sidebar-heading">Menu Navigasi</div>',
         unsafe_allow_html=True
     )
 
@@ -449,21 +593,13 @@ with st.sidebar:
     st.divider()
 
     st.markdown(
-        '<div class="sidebar-heading">FILTER DATA</div>',
+        '<div class="sidebar-heading">Filter Data</div>',
         unsafe_allow_html=True
     )
 
-    tahun_options = sorted(
-        df["tahun"].dropna().unique().tolist()
-    )
-
-    kabupaten_options = sorted(
-        df["kabupaten"].unique().tolist()
-    )
-
-    komoditas_options = sorted(
-        df["komoditas"].unique().tolist()
-    )
+    tahun_options = sorted(df["tahun"].dropna().unique().tolist())
+    kabupaten_options = sorted(df["kabupaten"].unique().tolist())
+    komoditas_options = sorted(df["komoditas"].unique().tolist())
 
     pilih_tahun = st.multiselect(
         "Tahun",
@@ -490,7 +626,7 @@ with st.sidebar:
 
 
 # ==================================================
-# 8. FILTER DATA
+# 9. FILTER DATA
 # ==================================================
 
 data = df[
@@ -501,41 +637,53 @@ data = df[
 
 
 # ==================================================
-# 9. BERANDA
+# 10. BERANDA
 # ==================================================
 
 if halaman == "Beranda":
-
-    st.markdown("""
-    <div class="welcome">
-        <h1>Selamat Datang di SIMONICA-SU</h1>
-        <p>
-            Sistem Monitoring Cabai Sumatera Utara merupakan
-            platform informasi yang mengintegrasikan data
-            produksi, harga produsen, dan harga konsumen cabai
-            berdasarkan kabupaten dan tahun di Sumatera Utara.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="welcome">
+            <div class="welcome-tag">🌶️ intelijen komoditas strategis sumatera utara</div>
+            <h1>Selamat Datang di SIMONICA-SU</h1>
+            <p>
+                Sistem Monitoring Cabai Sumatera Utara merupakan platform informasi
+                yang mengintegrasikan data produksi, harga produsen, dan harga konsumen
+                cabai berdasarkan kabupaten dan tahun di Sumatera Utara.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     section(
         "Tentang SIMONICA-SU",
         "Mengenal platform informasi komoditas cabai Sumatera Utara."
     )
 
-    st.markdown("""
-    SIMONICA-SU dikembangkan sebagai sarana penyediaan informasi
-    komoditas cabai yang terintegrasi dan mudah diakses.
-
-    Informasi produksi dan harga merupakan aspek penting dalam
-    memahami kondisi komoditas pertanian. Ketersediaan informasi
-    tersebut dapat membantu pengguna memperoleh gambaran mengenai
-    perkembangan produksi serta dinamika harga cabai antarwilayah.
-
-    Melalui platform ini, pengguna dapat melihat dan membandingkan
-    data Cabai Merah Keriting dan Cabai Rawit berdasarkan tahun
-    serta kabupaten di Sumatera Utara.
-    """)
+    st.markdown(
+        """
+        <div class="narrative-box">
+            <p>
+                SIMONICA-SU dikembangkan sebagai sarana penyediaan informasi komoditas
+                cabai yang terintegrasi, rapi, dan mudah diakses.
+            </p>
+            <br>
+            <p>
+                Informasi produksi dan harga merupakan aspek penting dalam memahami
+                kondisi komoditas pertanian. Ketersediaan data yang konsisten membantu
+                pengguna melihat perkembangan produksi sekaligus dinamika harga antarwilayah.
+            </p>
+            <br>
+            <p>
+                Melalui platform ini, pengguna dapat menelusuri dan membandingkan data
+                Cabai Merah Keriting dan Cabai Rawit berdasarkan tahun serta kabupaten
+                di Sumatera Utara.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     section(
         "Informasi yang Disajikan",
@@ -545,38 +693,46 @@ if halaman == "Beranda":
     c1, c2, c3 = st.columns(3)
 
     with c1:
-        st.markdown("""
-        <div class="info-card">
-            <h3>🌱 Produksi Cabai</h3>
-            <p>
-                Informasi jumlah produksi Cabai Merah Keriting
-                dan Cabai Rawit berdasarkan kabupaten dan tahun,
-                dalam satuan kuintal.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            """
+            <div class="info-card">
+                <h3>🌱 Produksi Cabai</h3>
+                <p>
+                    Informasi jumlah produksi Cabai Merah Keriting dan Cabai Rawit
+                    berdasarkan kabupaten dan tahun dalam satuan kuintal.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     with c2:
-        st.markdown("""
-        <div class="info-card">
-            <h3>🏷️ Harga Produsen</h3>
-            <p>
-                Informasi perkembangan harga cabai pada tingkat
-                produsen dalam satuan rupiah per kilogram.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            """
+            <div class="info-card">
+                <h3>🏷️ Harga Produsen</h3>
+                <p>
+                    Informasi perkembangan harga cabai pada tingkat produsen dalam
+                    satuan rupiah per kilogram.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     with c3:
-        st.markdown("""
-        <div class="info-card">
-            <h3>🛒 Harga Konsumen</h3>
-            <p>
-                Informasi perkembangan harga cabai pada tingkat
-                konsumen dalam satuan rupiah per kilogram.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            """
+            <div class="info-card">
+                <h3>🛒 Harga Konsumen</h3>
+                <p>
+                    Informasi perkembangan harga cabai pada tingkat konsumen dalam
+                    satuan rupiah per kilogram.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     section(
         "Cakupan Informasi",
@@ -586,47 +742,56 @@ if halaman == "Beranda":
     c1, c2 = st.columns(2)
 
     with c1:
-        st.markdown("""
-        <div class="info-card">
-            <h3>Komoditas</h3>
-            <p>Cabai Merah Keriting dan Cabai Rawit.</p>
-            <h3>Wilayah</h3>
-            <p>Kabupaten di Provinsi Sumatera Utara.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            """
+            <div class="info-card">
+                <h3>🌾 Komoditas & Wilayah</h3>
+                <p><strong>Komoditas:</strong> Cabai Merah Keriting dan Cabai Rawit.</p>
+                <p style="margin-top:8px;"><strong>Wilayah:</strong> Kabupaten di Provinsi Sumatera Utara.</p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     with c2:
-        st.markdown("""
-        <div class="info-card">
-            <h3>Jenis Informasi</h3>
-            <p>Produksi, harga produsen, dan harga konsumen.</p>
-            <h3>Penyajian</h3>
-            <p>Grafik, ringkasan statistik, tabel, dan unduhan data.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            """
+            <div class="info-card">
+                <h3>📊 Jenis & Penyajian Data</h3>
+                <p><strong>Jenis Informasi:</strong> Produksi, harga produsen, dan harga konsumen.</p>
+                <p style="margin-top:8px;"><strong>Penyajian:</strong> Grafik interaktif, metrik ringkas, tabel, dan unduhan CSV.</p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     section(
         "Manfaat Platform",
         "Mendukung kemudahan akses informasi pertanian."
     )
 
-    st.markdown("""
-    - Membantu pengguna memantau perkembangan produksi cabai.
-    - Menyediakan gambaran perkembangan harga produsen dan konsumen.
-    - Memudahkan perbandingan informasi antar kabupaten dan tahun.
-    - Menjadi referensi informasi bagi mahasiswa, akademisi,
-      petani, pelaku usaha, dan masyarakat.
-    """)
+    st.markdown(
+        """
+        <div class="narrative-box">
+            <ul>
+                <li>Membantu pengguna memantau perkembangan produksi cabai secara cepat.</li>
+                <li>Menyediakan gambaran perkembangan harga produsen dan konsumen.</li>
+                <li>Memudahkan perbandingan informasi antar kabupaten dan tahun.</li>
+                <li>Menjadi referensi data bagi mahasiswa, akademisi, petani, pelaku usaha, dan masyarakat.</li>
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     footer()
 
 
 # ==================================================
-# 10. DASHBOARD UTAMA
+# 11. DASHBOARD UTAMA
 # ==================================================
 
 elif halaman == "Dashboard Utama":
-
     header(
         "Dashboard Utama",
         "Ringkasan statistik produksi dan harga cabai Sumatera Utara."
@@ -642,7 +807,6 @@ elif halaman == "Dashboard Utama":
     jumlah_kabupaten = data["kabupaten"].nunique()
 
     c1, c2, c3, c4 = st.columns(4)
-
     c1.metric("Total Produksi", f"{angka(total_produksi)} kw")
     c2.metric("Rata-rata Harga Produsen", rupiah(rata_produsen))
     c3.metric("Rata-rata Harga Konsumen", rupiah(rata_konsumen))
@@ -654,31 +818,24 @@ elif halaman == "Dashboard Utama":
 
     with kiri:
         section("Produksi Berdasarkan Komoditas")
-
         produksi = (
-            data.groupby("komoditas", as_index=False)
-            ["produksi_kw"].sum()
+            data.groupby("komoditas", as_index=False)["produksi_kw"].sum()
         )
-
         fig = px.pie(
             produksi,
             names="komoditas",
             values="produksi_kw",
-            hole=0.55,
+            hole=0.58,
             color_discrete_sequence=[MERAH, HIJAU]
         )
-
         fig = atur_grafik(fig, 350)
         st.plotly_chart(fig, use_container_width=True)
 
     with kanan:
         section("Perkembangan Produksi")
-
         produksi_tahun = (
-            data.groupby("tahun", as_index=False)
-            ["produksi_kw"].sum()
+            data.groupby("tahun", as_index=False)["produksi_kw"].sum()
         )
-
         fig = px.bar(
             produksi_tahun,
             x="tahun",
@@ -689,14 +846,12 @@ elif halaman == "Dashboard Utama":
                 "produksi_kw": "Produksi (kw)"
             }
         )
-
         fig = atur_grafik(fig, 350)
         st.plotly_chart(fig, use_container_width=True)
 
     st.divider()
 
     section("Perbandingan Harga Cabai")
-
     harga = data.groupby("komoditas", as_index=False)[
         ["harga_produsen_per_kg", "harga_konsumen_per_kg"]
     ].mean()
@@ -706,7 +861,6 @@ elif halaman == "Dashboard Utama":
         var_name="jenis_harga",
         value_name="harga"
     )
-
     harga_long["jenis_harga"] = harga_long["jenis_harga"].map({
         "harga_produsen_per_kg": "Harga Produsen",
         "harga_konsumen_per_kg": "Harga Konsumen"
@@ -728,7 +882,6 @@ elif halaman == "Dashboard Utama":
             "jenis_harga": "Jenis Harga"
         }
     )
-
     fig = atur_grafik(fig, 400)
     st.plotly_chart(fig, use_container_width=True)
 
@@ -736,11 +889,10 @@ elif halaman == "Dashboard Utama":
 
 
 # ==================================================
-# 11. PRODUKSI CABAI
+# 12. PRODUKSI CABAI
 # ==================================================
 
 elif halaman == "Produksi Cabai":
-
     header(
         "Produksi Cabai",
         "Analisis perkembangan produksi berdasarkan komoditas dan wilayah."
@@ -759,12 +911,9 @@ elif halaman == "Produksi Cabai":
     st.divider()
 
     section("Tren Produksi Berdasarkan Tahun")
-
     produksi_tahun = (
-        data.groupby(["tahun", "komoditas"], as_index=False)
-        ["produksi_kw"].sum()
+        data.groupby(["tahun", "komoditas"], as_index=False)["produksi_kw"].sum()
     )
-
     fig = px.line(
         produksi_tahun,
         x="tahun",
@@ -781,19 +930,15 @@ elif halaman == "Produksi Cabai":
             "komoditas": "Komoditas"
         }
     )
-
     fig = atur_grafik(fig, 430)
     st.plotly_chart(fig, use_container_width=True)
 
     st.divider()
 
     section("Produksi Berdasarkan Kabupaten")
-
     produksi_kabupaten = (
-        data.groupby(["kabupaten", "komoditas"], as_index=False)
-        ["produksi_kw"].sum()
+        data.groupby(["kabupaten", "komoditas"], as_index=False)["produksi_kw"].sum()
     )
-
     fig = px.bar(
         produksi_kabupaten,
         x="kabupaten",
@@ -810,7 +955,6 @@ elif halaman == "Produksi Cabai":
             "komoditas": "Komoditas"
         }
     )
-
     fig.update_xaxes(tickangle=-45)
     fig = atur_grafik(fig, 500)
     st.plotly_chart(fig, use_container_width=True)
@@ -819,11 +963,10 @@ elif halaman == "Produksi Cabai":
 
 
 # ==================================================
-# 12. HARGA CABAI
+# 13. HARGA CABAI
 # ==================================================
 
 elif halaman == "Harga Cabai":
-
     header(
         "Harga Cabai",
         "Analisis harga cabai pada tingkat produsen dan konsumen."
@@ -845,12 +988,10 @@ elif halaman == "Harga Cabai":
     )
 
     harga_tahun = (
-        data.groupby(["tahun", "komoditas"], as_index=False)
-        [kolom_harga].mean()
+        data.groupby(["tahun", "komoditas"], as_index=False)[kolom_harga].mean()
     )
 
     section("Perkembangan Harga Berdasarkan Tahun")
-
     fig = px.line(
         harga_tahun,
         x="tahun",
@@ -867,19 +1008,15 @@ elif halaman == "Harga Cabai":
             "komoditas": "Komoditas"
         }
     )
-
     fig = atur_grafik(fig, 430)
     st.plotly_chart(fig, use_container_width=True)
 
     st.divider()
 
     section("Perbandingan Harga Antar Kabupaten")
-
     harga_kabupaten = (
-        data.groupby(["kabupaten", "komoditas"], as_index=False)
-        [kolom_harga].mean()
+        data.groupby(["kabupaten", "komoditas"], as_index=False)[kolom_harga].mean()
     )
-
     fig = px.bar(
         harga_kabupaten,
         x="kabupaten",
@@ -896,7 +1033,6 @@ elif halaman == "Harga Cabai":
             "komoditas": "Komoditas"
         }
     )
-
     fig.update_xaxes(tickangle=-45)
     fig = atur_grafik(fig, 500)
     st.plotly_chart(fig, use_container_width=True)
@@ -905,11 +1041,10 @@ elif halaman == "Harga Cabai":
 
 
 # ==================================================
-# 13. DATA LENGKAP
+# 14. DATA LENGKAP
 # ==================================================
 
 elif halaman == "Data Lengkap":
-
     header(
         "Data Lengkap",
         "Tabel informasi produksi dan harga cabai Sumatera Utara."
@@ -944,7 +1079,6 @@ elif halaman == "Data Lengkap":
                 na=False
             )
         ).any(axis=1)
-
         tabel = tabel[mask]
 
     tabel.columns = [
