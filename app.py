@@ -3,101 +3,208 @@ import streamlit as st
 import pandas as pd
 import psycopg2
 import plotly.express as px
+import plotly.graph_objects as go
 
 
-# ==========================================
+# =====================================================
 # 1. KONFIGURASI HALAMAN
-# ==========================================
+# =====================================================
 
 st.set_page_config(
-    page_title="SIMONICA-SU | Monitoring Cabai",
+    page_title="SIMONICA-SU | Sistem Monitoring Cabai",
     page_icon="🌶️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 MERAH = "#C62828"
+MERAH_MUDA = "#FCE8E8"
 HIJAU = "#2E7D32"
+HIJAU_MUDA = "#E8F5E9"
+PUTIH = "#FFFFFF"
+ABU = "#64748B"
 
 
-# ==========================================
+# =====================================================
 # 2. DESAIN WEBSITE
-# ==========================================
+# =====================================================
 
 st.markdown("""
 <style>
-    .stApp {
-        background-color: #F7F8FA;
-    }
 
-    [data-testid="stSidebar"] {
-        background-color: #FFF5F5;
-        border-right: 1px solid #F1DADA;
-    }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
 
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-    }
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
 
-    .hero {
-        background: linear-gradient(120deg, #A71919, #D84343);
-        padding: 30px;
-        border-radius: 18px;
-        color: white;
-        margin-bottom: 25px;
-    }
+.stApp {
+    background-color: #F5F7FA;
+}
 
-    .hero h1 {
-        color: white;
-        font-size: 35px;
-        margin-bottom: 8px;
-    }
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1500px;
+}
 
-    .hero p {
-        color: #FFEAEA;
-        font-size: 16px;
-        margin-bottom: 0;
-    }
+[data-testid="stSidebar"] {
+    background: #FFFFFF;
+    border-right: 1px solid #EAECEF;
+}
 
-    .section-title {
-        color: #263238;
-        font-size: 21px;
-        font-weight: 700;
-        margin-top: 15px;
-        margin-bottom: 15px;
-    }
+[data-testid="stSidebar"] .block-container {
+    padding-top: 1.5rem;
+}
 
-    [data-testid="stMetric"] {
-        background: white;
-        border: 1px solid #E9EDEF;
-        padding: 18px;
-        border-radius: 14px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-    }
+.brand {
+    background: linear-gradient(135deg, #A71919, #D84343);
+    padding: 22px 17px;
+    border-radius: 16px;
+    color: white;
+    margin-bottom: 22px;
+}
 
-    [data-testid="stMetricLabel"] {
-        color: #64748B;
-    }
+.brand h2 {
+    color: white;
+    font-size: 23px;
+    font-weight: 800;
+    margin: 0;
+}
 
-    [data-testid="stMetricValue"] {
-        color: #263238;
-    }
+.brand p {
+    color: #FFECEC;
+    font-size: 11px;
+    margin: 5px 0 0 0;
+}
 
-    div.stButton > button {
-        border-radius: 9px;
-    }
+.sidebar-label {
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-top: 18px;
+    margin-bottom: 8px;
+}
 
-    footer {
-        visibility: hidden;
-    }
+.hero {
+    background: linear-gradient(115deg, #A71919, #D84343);
+    border-radius: 20px;
+    padding: 38px 35px;
+    color: white;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    color: white;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.hero p {
+    color: #FFECEC;
+    font-size: 15px;
+    line-height: 1.8;
+    max-width: 750px;
+}
+
+.hero-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 30px;
+    padding: 6px 13px;
+    font-size: 12px;
+    margin-bottom: 15px;
+}
+
+.section-heading {
+    font-size: 21px;
+    font-weight: 800;
+    color: #263238;
+    margin-top: 15px;
+    margin-bottom: 5px;
+}
+
+.section-subtitle {
+    color: #64748B;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.info-card {
+    background: white;
+    border: 1px solid #E8ECEF;
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 135px;
+}
+
+.info-card h3 {
+    color: #263238;
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.info-card p {
+    color: #64748B;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #E8ECEF;
+    padding: 19px;
+    border-radius: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.025);
+}
+
+[data-testid="stMetricLabel"] {
+    color: #64748B;
+    font-weight: 600;
+}
+
+[data-testid="stMetricValue"] {
+    color: #263238;
+    font-weight: 800;
+}
+
+div.stButton > button {
+    border-radius: 10px;
+    font-weight: 600;
+    min-height: 42px;
+}
+
+div[data-testid="stDownloadButton"] button {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+hr {
+    border-color: #E8ECEF;
+}
+
+.footer {
+    text-align: center;
+    color: #94A3B8;
+    font-size: 12px;
+    padding: 25px 0 10px 0;
+    line-height: 1.8;
+}
+
+.footer strong {
+    color: #C62828;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
-# ==========================================
-# 3. KONEKSI DATABASE UTAMA
-# ==========================================
+# =====================================================
+# 3. KONEKSI DATABASE NEON
+# =====================================================
 
 @st.cache_data(ttl=300)
 def load_data():
@@ -133,14 +240,14 @@ def load_data():
     return df
 
 
-# ==========================================
-# 4. MEMUAT DAN MEMERIKSA DATA
-# ==========================================
+# =====================================================
+# 4. MEMUAT DATA
+# =====================================================
 
 try:
     df = load_data()
 
-except Exception as e:
+except Exception:
     st.error(
         "Koneksi database belum berhasil. "
         "Periksa pengaturan Secrets dan database Neon."
@@ -161,65 +268,145 @@ kolom_angka = [
 for kolom in kolom_angka:
     df[kolom] = pd.to_numeric(df[kolom], errors="coerce")
 
-df["kabupaten"] = df["kabupaten"].astype(str)
-df["komoditas"] = df["komoditas"].astype(str)
+df["kabupaten"] = df["kabupaten"].fillna("-").astype(str)
+df["komoditas"] = df["komoditas"].fillna("-").astype(str)
+
+df["tahun"] = df["tahun"].astype("Int64")
 
 
-# ==========================================
-# 5. SIDEBAR DAN FILTER
-# ==========================================
+# =====================================================
+# 5. FUNGSI BANTUAN
+# =====================================================
 
-st.sidebar.markdown(
-    "<h2 style='color:#C62828;'>🌶️ SIMONICA-SU</h2>",
-    unsafe_allow_html=True
-)
+def format_angka(nilai):
+    if pd.isna(nilai):
+        return "-"
 
-st.sidebar.caption("Sistem Monitoring Cabai Sumatera Utara")
-st.sidebar.divider()
-
-st.sidebar.markdown("### FILTER DATA")
-
-tahun_options = sorted(df["tahun"].dropna().unique().tolist())
-kabupaten_options = sorted(df["kabupaten"].dropna().unique().tolist())
-komoditas_options = sorted(df["komoditas"].dropna().unique().tolist())
-
-pilih_tahun = st.sidebar.multiselect(
-    "Tahun",
-    options=tahun_options,
-    default=tahun_options
-)
-
-pilih_kabupaten = st.sidebar.multiselect(
-    "Kabupaten",
-    options=kabupaten_options,
-    default=kabupaten_options
-)
-
-pilih_komoditas = st.sidebar.multiselect(
-    "Komoditas",
-    options=komoditas_options,
-    default=komoditas_options
-)
-
-st.sidebar.divider()
-
-halaman = st.sidebar.radio(
-    "NAVIGASI",
-    [
-        "Dashboard Utama",
-        "Produksi Cabai",
-        "Harga Cabai",
-        "Data Lengkap"
-    ]
-)
-
-st.sidebar.markdown("---")
-st.sidebar.caption("Data bersumber dari database kelompok.")
+    return f"{nilai:,.0f}".replace(",", ".")
 
 
-# ==========================================
-# 6. FILTER DATA
-# ==========================================
+def format_rupiah(nilai):
+    if pd.isna(nilai):
+        return "-"
+
+    return "Rp " + format_angka(nilai)
+
+
+def judul_halaman(judul, deskripsi):
+    st.markdown(
+        f"""
+        <div class="section-heading">{judul}</div>
+        <div class="section-subtitle">{deskripsi}</div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def atur_grafik(fig, tinggi=400):
+    fig.update_layout(
+        height=tinggi,
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        font=dict(
+            family="DM Sans",
+            color="#263238",
+            size=12
+        ),
+        margin=dict(t=35, b=35, l=20, r=20),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0
+        ),
+        hovermode="closest"
+    )
+
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(gridcolor="#EDF0F2")
+
+    return fig
+
+
+# =====================================================
+# 6. SIDEBAR DAN NAVIGASI
+# =====================================================
+
+with st.sidebar:
+
+    st.markdown("""
+    <div class="brand">
+        <h2>🌶️ SIMONICA-SU</h2>
+        <p>Sistem Monitoring Cabai Sumatera Utara</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="sidebar-label">MENU UTAMA</div>',
+        unsafe_allow_html=True
+    )
+
+    halaman = st.radio(
+        "Navigasi",
+        [
+            "Beranda",
+            "Dashboard",
+            "Produksi Cabai",
+            "Harga Cabai",
+            "Data Kabupaten",
+            "Tentang"
+        ],
+        label_visibility="collapsed"
+    )
+
+    st.divider()
+
+    st.markdown(
+        '<div class="sidebar-label">FILTER DATA</div>',
+        unsafe_allow_html=True
+    )
+
+    tahun_options = sorted(
+        df["tahun"].dropna().unique().tolist()
+    )
+
+    kabupaten_options = sorted(
+        df["kabupaten"].unique().tolist()
+    )
+
+    komoditas_options = sorted(
+        df["komoditas"].unique().tolist()
+    )
+
+    pilih_tahun = st.multiselect(
+        "Tahun",
+        options=tahun_options,
+        default=tahun_options
+    )
+
+    pilih_kabupaten = st.multiselect(
+        "Kabupaten",
+        options=kabupaten_options,
+        default=kabupaten_options
+    )
+
+    pilih_komoditas = st.multiselect(
+        "Komoditas",
+        options=komoditas_options,
+        default=komoditas_options
+    )
+
+    st.divider()
+
+    st.caption("🌱 Data produksi dan harga komoditas cabai Sumatera Utara.")
+
+    st.caption("SIMONICA-SU | 2026")
+
+
+# =====================================================
+# 7. FILTER DATA
+# =====================================================
 
 data = df[
     df["tahun"].isin(pilih_tahun)
@@ -227,43 +414,130 @@ data = df[
     & df["komoditas"].isin(pilih_komoditas)
 ].copy()
 
-if data.empty:
-    st.warning("Tidak ada data untuk kombinasi filter tersebut.")
-    st.stop()
+
+# =====================================================
+# 8. HEADER DAN FOOTER
+# =====================================================
+
+def footer():
+    st.markdown("""
+    <div class="footer">
+        <strong>SIMONICA-SU</strong><br>
+        Sistem Monitoring Cabai Sumatera Utara<br>
+        Platform Informasi Produksi dan Harga Cabai
+    </div>
+    """, unsafe_allow_html=True)
 
 
-# ==========================================
-# 7. HEADER WEBSITE
-# ==========================================
+# =====================================================
+# 9. BERANDA
+# =====================================================
 
-st.markdown("""
-<div class="hero">
-    <h1>🌶️ SIMONICA-SU</h1>
-    <p>
-        Sistem Monitoring Cabai Sumatera Utara
-        <br>
-        Satu platform untuk memantau produksi,
-        harga produsen, dan harga konsumen cabai
-        di seluruh kabupaten Sumatera Utara.
-    </p>
-</div>
-""", unsafe_allow_html=True)
+if halaman == "Beranda":
 
-st.caption(
-    f"Menampilkan {len(data):,} baris data berdasarkan filter yang dipilih."
-)
+    st.markdown("""
+    <div class="hero">
+        <div class="hero-tag">🌶️ PORTAL INFORMASI KOMODITAS CABAI</div>
+        <h1>Selamat Datang di SIMONICA-SU</h1>
+        <p>
+            Sistem Monitoring Cabai Sumatera Utara merupakan
+            platform informasi yang mengintegrasikan data
+            produksi, harga produsen, dan harga konsumen cabai
+            berdasarkan kabupaten dan tahun.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
-
-# ==========================================
-# 8. DASHBOARD UTAMA
-# ==========================================
-
-if halaman == "Dashboard Utama":
-
-    st.markdown(
-        '<div class="section-title">Ringkasan Informasi Cabai</div>',
-        unsafe_allow_html=True
+    judul_halaman(
+        "Mengenal SIMONICA-SU",
+        "Satu platform untuk memperoleh informasi komoditas cabai Sumatera Utara."
     )
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        st.markdown("""
+        <div class="info-card">
+            <h3>🌱 Data Produksi</h3>
+            <p>
+                Menyajikan informasi jumlah produksi cabai
+                menurut kabupaten, tahun, dan jenis komoditas.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c2:
+        st.markdown("""
+        <div class="info-card">
+            <h3>🏷️ Harga Produsen</h3>
+            <p>
+                Menyediakan informasi harga cabai pada tingkat
+                produsen untuk melihat perkembangan harga.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c3:
+        st.markdown("""
+        <div class="info-card">
+            <h3>🛒 Harga Konsumen</h3>
+            <p>
+                Menampilkan informasi harga cabai pada tingkat
+                konsumen di berbagai kabupaten.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    judul_halaman(
+        "Mengapa SIMONICA-SU?",
+        "Mendukung akses informasi pertanian yang lebih terintegrasi."
+    )
+
+    st.markdown("""
+    SIMONICA-SU dikembangkan untuk membantu pengguna memperoleh
+    gambaran mengenai kondisi produksi dan perkembangan harga
+    komoditas cabai di Sumatera Utara.
+
+    Informasi tersebut dapat dimanfaatkan sebagai bahan
+    pembelajaran, pemantauan kondisi pasar, serta referensi
+    dalam memahami perkembangan komoditas cabai.
+    """)
+
+    st.markdown("---")
+
+    st.markdown("### Jelajahi Informasi Cabai")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.button("📊 Lihat Dashboard", use_container_width=True):
+            st.session_state["halaman_baru"] = "Dashboard"
+            st.rerun()
+
+    with col2:
+        if st.button("📋 Lihat Data Kabupaten", use_container_width=True):
+            st.session_state["halaman_baru"] = "Data Kabupaten"
+            st.rerun()
+
+    footer()
+
+
+# =====================================================
+# 10. DASHBOARD UTAMA
+# =====================================================
+
+elif halaman == "Dashboard":
+
+    judul_halaman(
+        "Dashboard Utama",
+        "Ringkasan informasi produksi dan harga komoditas cabai."
+    )
+
+    if data.empty:
+        st.warning("Tidak ada data untuk kombinasi filter tersebut.")
+        st.stop()
 
     total_produksi = data["produksi_kw"].sum()
     rata_produsen = data["harga_produsen_per_kg"].mean()
@@ -272,49 +546,51 @@ if halaman == "Dashboard Utama":
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Produksi", f"{total_produksi:,.0f} kw")
+    c1.metric(
+        "Total Produksi",
+        f"{format_angka(total_produksi)} kw"
+    )
 
     c2.metric(
         "Rata-rata Harga Produsen",
-        f"Rp {rata_produsen:,.0f}"
-        if pd.notna(rata_produsen) else "-"
+        format_rupiah(rata_produsen)
     )
 
     c3.metric(
         "Rata-rata Harga Konsumen",
-        f"Rp {rata_konsumen:,.0f}"
-        if pd.notna(rata_konsumen) else "-"
+        format_rupiah(rata_konsumen)
     )
 
-    c4.metric("Kabupaten Terdata", f"{jumlah_kabupaten}")
+    c4.metric(
+        "Kabupaten Terdata",
+        jumlah_kabupaten
+    )
 
     st.markdown("---")
 
     kiri, kanan = st.columns(2)
 
     with kiri:
-        st.markdown("#### Produksi Berdasarkan Komoditas")
+        st.markdown("#### Komposisi Produksi Cabai")
 
         produksi = (
             data.groupby("komoditas", as_index=False)
             ["produksi_kw"].sum()
         )
 
-        fig = px.pie(
-            produksi,
-            names="komoditas",
-            values="produksi_kw",
-            hole=0.55,
-            color_discrete_sequence=[MERAH, HIJAU]
-        )
+        produksi = produksi.dropna(subset=["produksi_kw"])
 
-        fig.update_layout(
-            height=350,
-            margin=dict(t=20, b=20, l=10, r=10),
-            legend_title_text="Komoditas"
-        )
+        if not produksi.empty:
+            fig = px.pie(
+                produksi,
+                names="komoditas",
+                values="produksi_kw",
+                hole=0.58,
+                color_discrete_sequence=[MERAH, HIJAU]
+            )
 
-        st.plotly_chart(fig, use_container_width=True)
+            fig = atur_grafik(fig, 350)
+            st.plotly_chart(fig, use_container_width=True)
 
     with kanan:
         st.markdown("#### Perkembangan Produksi")
@@ -328,21 +604,19 @@ if halaman == "Dashboard Utama":
             produksi_tahun,
             x="tahun",
             y="produksi_kw",
-            text_auto=".2s",
-            color_discrete_sequence=[MERAH]
+            color_discrete_sequence=[MERAH],
+            labels={
+                "tahun": "Tahun",
+                "produksi_kw": "Produksi (kw)"
+            }
         )
 
-        fig.update_layout(
-            height=350,
-            xaxis_title="Tahun",
-            yaxis_title="Produksi (kw)",
-            margin=dict(t=20, b=20, l=10, r=10)
-        )
-
+        fig = atur_grafik(fig, 350)
         st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("---")
-    st.markdown("#### Perbandingan Harga Cabai")
+
+    st.markdown("#### Perbandingan Harga Produsen dan Konsumen")
 
     harga = (
         data.groupby("komoditas", as_index=False)[
@@ -367,7 +641,10 @@ if halaman == "Dashboard Utama":
         y="harga",
         color="jenis_harga",
         barmode="group",
-        color_discrete_sequence=[HIJAU, MERAH],
+        color_discrete_map={
+            "Harga Produsen": HIJAU,
+            "Harga Konsumen": MERAH
+        },
         labels={
             "komoditas": "Komoditas",
             "harga": "Harga (Rp/kg)",
@@ -375,26 +652,47 @@ if halaman == "Dashboard Utama":
         }
     )
 
-    fig.update_layout(
-        height=400,
-        margin=dict(t=20, b=20)
-    )
-
+    fig = atur_grafik(fig, 400)
     st.plotly_chart(fig, use_container_width=True)
 
+    footer()
 
-# ==========================================
-# 9. PRODUKSI CABAI
-# ==========================================
+
+# =====================================================
+# 11. PRODUKSI CABAI
+# =====================================================
 
 elif halaman == "Produksi Cabai":
 
-    st.markdown("## 📊 Statistik Produksi Cabai")
+    judul_halaman(
+        "Analisis Produksi Cabai",
+        "Pantau perkembangan produksi cabai menurut tahun, komoditas, dan kabupaten."
+    )
+
+    if data.empty:
+        st.warning("Tidak ada data untuk kombinasi filter tersebut.")
+        st.stop()
+
+    total = data["produksi_kw"].sum()
 
     produksi_tahun = (
         data.groupby(["tahun", "komoditas"], as_index=False)
         ["produksi_kw"].sum()
     )
+
+    produksi_kabupaten = (
+        data.groupby(["kabupaten", "komoditas"], as_index=False)
+        ["produksi_kw"].sum()
+    )
+
+    c1, c2 = st.columns(2)
+
+    c1.metric("Total Produksi", f"{format_angka(total)} kw")
+    c2.metric("Jumlah Kabupaten", data["kabupaten"].nunique())
+
+    st.markdown("---")
+
+    st.markdown("#### Tren Produksi Berdasarkan Tahun")
 
     fig = px.line(
         produksi_tahun,
@@ -402,7 +700,10 @@ elif halaman == "Produksi Cabai":
         y="produksi_kw",
         color="komoditas",
         markers=True,
-        color_discrete_sequence=[MERAH, HIJAU],
+        color_discrete_map={
+            "Cabai Merah Keriting": MERAH,
+            "Cabai Rawit": HIJAU
+        },
         labels={
             "tahun": "Tahun",
             "produksi_kw": "Produksi (kw)",
@@ -410,15 +711,12 @@ elif halaman == "Produksi Cabai":
         }
     )
 
-    fig.update_layout(height=430)
+    fig = atur_grafik(fig, 430)
     st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Produksi Berdasarkan Kabupaten")
+    st.markdown("---")
 
-    produksi_kabupaten = (
-        data.groupby(["kabupaten", "komoditas"], as_index=False)
-        ["produksi_kw"].sum()
-    )
+    st.markdown("#### Produksi Berdasarkan Kabupaten")
 
     fig = px.bar(
         produksi_kabupaten,
@@ -426,7 +724,10 @@ elif halaman == "Produksi Cabai":
         y="produksi_kw",
         color="komoditas",
         barmode="group",
-        color_discrete_sequence=[MERAH, HIJAU],
+        color_discrete_map={
+            "Cabai Merah Keriting": MERAH,
+            "Cabai Rawit": HIJAU
+        },
         labels={
             "kabupaten": "Kabupaten",
             "produksi_kw": "Produksi (kw)",
@@ -434,25 +735,34 @@ elif halaman == "Produksi Cabai":
         }
     )
 
-    fig.update_layout(
-        height=500,
-        xaxis_tickangle=-45
-    )
-
+    fig.update_xaxes(tickangle=-45)
+    fig = atur_grafik(fig, 500)
     st.plotly_chart(fig, use_container_width=True)
 
+    footer()
 
-# ==========================================
-# 10. HARGA CABAI
-# ==========================================
+
+# =====================================================
+# 12. HARGA CABAI
+# =====================================================
 
 elif halaman == "Harga Cabai":
 
-    st.markdown("## 💰 Statistik Harga Cabai")
+    judul_halaman(
+        "Analisis Harga Cabai",
+        "Pantau perkembangan harga produsen dan konsumen cabai."
+    )
+
+    if data.empty:
+        st.warning("Tidak ada data untuk kombinasi filter tersebut.")
+        st.stop()
 
     jenis_harga = st.selectbox(
         "Pilih jenis harga",
-        ["Harga Produsen", "Harga Konsumen"]
+        [
+            "Harga Produsen",
+            "Harga Konsumen"
+        ]
     )
 
     kolom_harga = (
@@ -466,13 +776,18 @@ elif halaman == "Harga Cabai":
         [kolom_harga].mean()
     )
 
+    st.markdown("#### Tren Harga Berdasarkan Tahun")
+
     fig = px.line(
         harga_tahun,
         x="tahun",
         y=kolom_harga,
         color="komoditas",
         markers=True,
-        color_discrete_sequence=[MERAH, HIJAU],
+        color_discrete_map={
+            "Cabai Merah Keriting": MERAH,
+            "Cabai Rawit": HIJAU
+        },
         labels={
             "tahun": "Tahun",
             kolom_harga: "Harga (Rp/kg)",
@@ -480,10 +795,12 @@ elif halaman == "Harga Cabai":
         }
     )
 
-    fig.update_layout(height=430)
+    fig = atur_grafik(fig, 430)
     st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Perbandingan Harga Antar Kabupaten")
+    st.markdown("---")
+
+    st.markdown("#### Perbandingan Harga Antar Kabupaten")
 
     harga_kabupaten = (
         data.groupby(["kabupaten", "komoditas"], as_index=False)
@@ -496,7 +813,10 @@ elif halaman == "Harga Cabai":
         y=kolom_harga,
         color="komoditas",
         barmode="group",
-        color_discrete_sequence=[MERAH, HIJAU],
+        color_discrete_map={
+            "Cabai Merah Keriting": MERAH,
+            "Cabai Rawit": HIJAU
+        },
         labels={
             "kabupaten": "Kabupaten",
             kolom_harga: "Harga (Rp/kg)",
@@ -504,21 +824,32 @@ elif halaman == "Harga Cabai":
         }
     )
 
-    fig.update_layout(
-        height=500,
-        xaxis_tickangle=-45
-    )
-
+    fig.update_xaxes(tickangle=-45)
+    fig = atur_grafik(fig, 500)
     st.plotly_chart(fig, use_container_width=True)
 
+    footer()
 
-# ==========================================
-# 11. DATA LENGKAP
-# ==========================================
 
-elif halaman == "Data Lengkap":
+# =====================================================
+# 13. DATA KABUPATEN
+# =====================================================
 
-    st.markdown("## 📋 Data Produksi dan Harga Cabai")
+elif halaman == "Data Kabupaten":
+
+    judul_halaman(
+        "Data Produksi dan Harga Cabai",
+        "Jelajahi, cari, dan unduh data komoditas cabai Sumatera Utara."
+    )
+
+    if data.empty:
+        st.warning("Tidak ada data untuk kombinasi filter tersebut.")
+        st.stop()
+
+    pencarian = st.text_input(
+        "🔎 Cari kabupaten, komoditas, atau kode cabai",
+        placeholder="Masukkan kata kunci..."
+    )
 
     tabel = data[
         [
@@ -532,6 +863,21 @@ elif halaman == "Data Lengkap":
         ]
     ].copy()
 
+    if pencarian:
+        mask = (
+            tabel.astype(str)
+            .apply(
+                lambda kolom: kolom.str.contains(
+                    pencarian,
+                    case=False,
+                    na=False
+                )
+            )
+            .any(axis=1)
+        )
+
+        tabel = tabel[mask]
+
     tabel.columns = [
         "Kode Cabai",
         "Tahun",
@@ -541,6 +887,8 @@ elif halaman == "Data Lengkap":
         "Harga Produsen (Rp/kg)",
         "Harga Konsumen (Rp/kg)"
     ]
+
+    st.caption(f"Menampilkan {len(tabel)} baris data.")
 
     st.dataframe(
         tabel,
@@ -557,21 +905,106 @@ elif halaman == "Data Lengkap":
         mime="text/csv"
     )
 
+    footer()
 
-# ==========================================
-# 12. FOOTER
-# ==========================================
 
-st.markdown("---")
+# =====================================================
+# 14. TENTANG SIMONICA-SU
+# =====================================================
 
-st.markdown(
-    """
-    <div style="text-align:center; color:#64748B; padding:10px;">
-        <b style="color:#C62828;">SIMONICA-SU</b>
-        | Sistem Monitoring Cabai Sumatera Utara
-        <br>
-        Platform Informasi Produksi dan Harga Cabai
+elif halaman == "Tentang":
+
+    st.markdown("""
+    <div class="hero">
+        <div class="hero-tag">TENTANG PLATFORM</div>
+        <h1>SIMONICA-SU</h1>
+        <p>
+            Sistem Monitoring Cabai Sumatera Utara.
+            Platform informasi untuk mendukung akses data
+            produksi dan harga komoditas cabai.
+        </p>
     </div>
-    """,
-    unsafe_allow_html=True
-)
+    """, unsafe_allow_html=True)
+
+    judul_halaman(
+        "Latar Belakang",
+        "Mengapa platform ini dikembangkan?"
+    )
+
+    st.markdown("""
+    Komoditas cabai merupakan salah satu komoditas hortikultura
+    yang memiliki peran penting dalam perekonomian dan konsumsi
+    masyarakat.
+
+    Perkembangan produksi serta perubahan harga cabai perlu
+    dipantau untuk memberikan gambaran kondisi komoditas
+    di berbagai wilayah.
+
+    SIMONICA-SU hadir sebagai platform yang mengintegrasikan
+    informasi produksi, harga produsen, dan harga konsumen
+    cabai berdasarkan kabupaten dan tahun di Sumatera Utara.
+    """)
+
+    st.markdown("---")
+
+    judul_halaman(
+        "Tujuan Pengembangan",
+        "Fokus utama SIMONICA-SU."
+    )
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        st.markdown("""
+        <div class="info-card">
+            <h3>📊 Integrasi Informasi</h3>
+            <p>
+                Menggabungkan data produksi, harga produsen,
+                dan harga konsumen dalam satu platform.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c2:
+        st.markdown("""
+        <div class="info-card">
+            <h3>🌱 Kemudahan Akses</h3>
+            <p>
+                Memudahkan pengguna dalam melihat,
+                membandingkan, dan mengunduh informasi cabai.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    judul_halaman(
+        "Sasaran Pengguna",
+        "Pihak yang dapat memanfaatkan informasi dari platform ini."
+    )
+
+    st.markdown("""
+    - Petani dan pelaku usaha komoditas cabai.
+    - Mahasiswa dan akademisi.
+    - Peneliti bidang pertanian dan agribisnis.
+    - Masyarakat yang membutuhkan informasi produksi dan harga cabai.
+    """)
+
+    st.markdown("---")
+
+    judul_halaman(
+        "Cakupan Informasi",
+        "Data yang disajikan dalam SIMONICA-SU."
+    )
+
+    st.markdown("""
+    | Aspek | Informasi |
+    |---|---|
+    | Komoditas | Cabai Merah Keriting dan Cabai Rawit |
+    | Produksi | Produksi dalam kuintal (kw) |
+    | Harga Produsen | Harga pada tingkat produsen (Rp/kg) |
+    | Harga Konsumen | Harga pada tingkat konsumen (Rp/kg) |
+    | Wilayah | Kabupaten di Sumatera Utara |
+    """)
+
+    footer()
