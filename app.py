@@ -16,12 +16,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Warna utama
 MERAH = "#C62828"
-MERAH_MUDA = "#FDECEC"
 HIJAU = "#2E7D32"
-HIJAU_MUDA = "#E8F5E9"
-GELAP = "#263238"
 
 
 # ==========================================
@@ -125,7 +121,7 @@ def load_data():
                 produksi_kw,
                 harga_produsen_per_kg,
                 harga_konsumen_per_kg
-            FROM cabai
+            FROM public.cabai_pusat
             ORDER BY tahun, kabupaten, komoditas
         """
 
@@ -276,10 +272,7 @@ if halaman == "Dashboard Utama":
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric(
-        "Total Produksi",
-        f"{total_produksi:,.0f} kw"
-    )
+    c1.metric("Total Produksi", f"{total_produksi:,.0f} kw")
 
     c2.metric(
         "Rata-rata Harga Produsen",
@@ -293,10 +286,7 @@ if halaman == "Dashboard Utama":
         if pd.notna(rata_konsumen) else "-"
     )
 
-    c4.metric(
-        "Kabupaten Terdata",
-        f"{jumlah_kabupaten}"
-    )
+    c4.metric("Kabupaten Terdata", f"{jumlah_kabupaten}")
 
     st.markdown("---")
 
